@@ -3,6 +3,7 @@ import { forwardRef, useMemo, useRef } from "react"
 import { useGLTF, Instances, Instance } from "@react-three/drei"
 import { useFrame } from "@react-three/fiber"
 import * as THREE from "three"
+import { q } from "../utils/device"
 
 const ASTEROID_GEOMETRY_NAME = "Asteroid_Small_6_0"
 
@@ -22,7 +23,7 @@ const Asteroids = forwardRef((props, ref) => {
   // Pre-generate random asteroid transforms with speed
   const asteroids = useMemo(
     () =>
-      Array.from({ length: 300 }).map(() => ({
+      Array.from({ length: q(300, 110) }).map(() => ({
         position: new THREE.Vector3(
           (Math.random() - 0.5) * 200, // spread out
           (Math.random() - 0.5) * 200,
@@ -42,7 +43,7 @@ const Asteroids = forwardRef((props, ref) => {
   const instancesRef = useRef([])
 
   // Animate asteroids
-  useFrame((state) => {
+  useFrame(() => {
     const heroSectionZ = -20 // approximate region around Hero3D
 
     instancesRef.current.forEach((inst, i) => {

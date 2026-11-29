@@ -3,18 +3,128 @@
 
 <head>
   <meta charset="UTF-8" />
-  <link rel="icon" type="image/png" href="/blackhole.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Parth Bajaj | Portfolio & Projects</title>
-  <meta name="title" content="Parth Bajaj | Portfolio & Projects">
+  <meta name="theme-color" content="#f2f1f6" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0b0a13" media="(prefers-color-scheme: dark)" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <title>Parth Bajaj | Forward Deployment Engineer</title>
+  <meta name="title" content="Parth Bajaj | Forward Deployment Engineer">
   <meta name="description"
-    content="Welcome to Parth Bajaj's official portfolio. Explore my projects in web development, app development, machine learning, and more.">
+    content="Parth Bajaj — Forward Deployment Engineer (AI Automation) at Exotel. Full stack developer building AI automation, web platforms, and Android apps.">
   <meta name="keywords"
-    content="Parth Bajaj, Parth Bajaj portfolio, Parth Bajaj projects, web developer, app developer, machine learning, software engineer">
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+    content="Parth Bajaj, Parth Bajaj portfolio, Forward Deployment Engineer, Exotel, AI automation, full stack developer, React, Next.js, FastAPI, LangChain">
+
+  <!-- Pick the view before first paint. Keep in sync with src/view.js. -->
+  <script>
+    (function () {
+      var v = '2d';
+      try {
+        var q = new URLSearchParams(location.search).get('view');
+        v = (q === '2d' || q === '3d') ? q : (localStorage.getItem('portfolio-view') === '3d' ? '3d' : '2d');
+      } catch (e) {}
+      document.documentElement.dataset.view = v;
+      if (v === '3d') {
+        // Start the 3D asset downloads in parallel with the JS bundle
+        ['/starship/scene.gltf', '/starship/scene.bin', '/fonts/inter-bold-subset.json'].forEach(function (href) {
+          var l = document.createElement('link');
+          l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; l.href = href;
+          document.head.appendChild(l);
+        });
+      }
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print"
+    onload="this.media='all'">
+
+  <!-- Boot loader styles: inline so the loader paints before any JS loads -->
+  <style>
+    html,body{margin:0;background:#f2f1f6}
+    @media (prefers-color-scheme:dark){html,body{background:#0b0a13}}
+    html[data-view="3d"],html[data-view="3d"] body{background:#07060f}
+    html:not([data-view="3d"]) #boot{display:none}
+    /* The loader is only the warp: stars rush past until the 3D world is ready */
+    #boot{position:fixed;inset:0;z-index:9999;background:#07060f;transition:opacity .9s ease .2s}
+    #boot.done{opacity:0;pointer-events:none}
+    #boot canvas,.warp-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  </style>
 </head>
 
 <body>
+  <div id="boot" role="status" aria-label="Loading the 3D journey">
+    <canvas id="boot-stars" aria-hidden="true"></canvas>
+  </div>
+
+  <script>
+    // Shared warp engine. The 2D rocket launch and the 3D loader both use it,
+    // so clicking the rocket and loading the 3D world read as one animation.
+    // A launch from 2D stores its speed, and the loader resumes at that speed.
+    window.__startWarp = function (canvas, initialSpeed) {
+      var ctx = canvas.getContext('2d');
+      var dpr = Math.min(window.devicePixelRatio || 1, 2), stars = [], raf, w, h, running = true;
+      var COLORS = ['#ffffff', '#ffffff', '#bff4f2', '#ffe9b8', '#ffd2e6'];
+      var speed = initialSpeed || 0.004, target = speed;
+      function reset(s, far) { s.x = (Math.random() - .5) * 2; s.y = (Math.random() - .5) * 2; s.z = far ? Math.random() : 1; s.pz = s.z; }
+      function size() {
+        w = canvas.width = innerWidth * dpr; h = canvas.height = innerHeight * dpr; stars = [];
+        var n = Math.min(700, Math.round((innerWidth * innerHeight) / 2200));
+        for (var i = 0; i < n; i++) { var s = { col: COLORS[i % COLORS.length] }; reset(s, true); stars.push(s); }
+        ctx.fillStyle = '#07060f'; ctx.fillRect(0, 0, w, h);
+      }
+      function draw() {
+        if (!running) return;
+        speed += (target - speed) * 0.04;
+        ctx.fillStyle = 'rgba(7,6,15,0.32)'; ctx.fillRect(0, 0, w, h);
+        var cx = w / 2, cy = h / 2, k = Math.max(w, h) * 0.5;
+        for (var i = 0; i < stars.length; i++) {
+          var s = stars[i]; s.pz = s.z; s.z -= speed;
+          if (s.z <= 0.02) { reset(s, false); continue; }
+          var x = cx + (s.x / s.z) * k, y = cy + (s.y / s.z) * k;
+          var px = cx + (s.x / s.pz) * k, py = cy + (s.y / s.pz) * k;
+          if (x < 0 || x > w || y < 0 || y > h) { reset(s, false); continue; }
+          ctx.strokeStyle = s.col; ctx.globalAlpha = Math.min(1, (1 - s.z) * 1.4);
+          ctx.lineWidth = (1 - s.z) * 2.2 * dpr;
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        try { sessionStorage.setItem('warp-speed', String(speed)); } catch (e) {}
+        raf = requestAnimationFrame(draw);
+      }
+      size(); addEventListener('resize', size); raf = requestAnimationFrame(draw);
+      return {
+        speedTo: function (v) { target = v; },
+        stop: function () { running = false; cancelAnimationFrame(raf); removeEventListener('resize', size); }
+      };
+    };
+
+    // Boot loader controller. React calls window.__boot.set(p) and window.__boot.done().
+    (function () {
+      if (document.documentElement.dataset.view !== '3d') {
+        var b = document.getElementById('boot'); if (b) b.remove();
+        window.__boot = { set: function () {}, done: function () {} };
+        return;
+      }
+      var start = 0.006;
+      try { var v = parseFloat(sessionStorage.getItem('warp-speed')); if (v > start) start = v; sessionStorage.removeItem('warp-speed'); } catch (e) {}
+      var warp = window.__startWarp(document.getElementById('boot-stars'), start);
+      var finished = false;
+      window.__boot = {
+        // Stars speed up as the 3D assets load
+        set: function (p) { if (!finished) warp.speedTo(0.008 + (Math.min(100, p) / 100) * 0.03); },
+        done: function () {
+          if (finished) return; finished = true;
+          warp.speedTo(0.1); // final jump, then fade into the scene
+          var el = document.getElementById('boot');
+          el.classList.add('done');
+          setTimeout(function () { warp.stop(); el.remove(); }, 1200);
+        }
+      };
+      // Safety net: never trap the visitor behind the loader.
+      setTimeout(function () { window.__boot.done(); }, 20000);
+    })();
+  </script>
   <div id="root"></div>
   <script type="module" src="/src/main.jsx"></script>
 </body>

@@ -1,19 +1,13 @@
 // src/components/ShootingStars.jsx
-import React, { useRef, useState, useEffect, useMemo } from "react";
+import React, { useRef, useState, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Sphere, Instances, Instance } from "@react-three/drei";
+import { Sphere } from "@react-three/drei";
 import * as THREE from "three";
+import { q } from "../utils/device"
 
 /* ---------- Helpers ---------- */
-function vecToObj(v) {
-  if (!v) return null;
-  return { x: Number(v.x), y: Number(v.y), z: Number(v.z) };
-}
 function isFiniteVector3(v) {
   return v && Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z);
-}
-function nowTag() {
-  return new Date().toISOString();
 }
 
 /* ---------- Path generator ---------- */
@@ -159,7 +153,7 @@ function Comet({ path, onComplete, delay = 0, debugId = "?" }) {
           <mesh>
             <primitive object={trailGeometry.current || new THREE.BufferGeometry()} attach="geometry" />
             <meshBasicMaterial
-              color="#8AFFFF"
+              color="#bfe6ff"
               transparent
               opacity={0.5}
               blending={THREE.AdditiveBlending}
@@ -172,7 +166,7 @@ function Comet({ path, onComplete, delay = 0, debugId = "?" }) {
             <meshStandardMaterial
               ref={materialRef}
               color="#ffffff"
-              emissive="#4AFFFF"
+              emissive="#9fd8ff"
               emissiveIntensity={path.intensity}
               transparent
               opacity={0}
@@ -183,7 +177,7 @@ function Comet({ path, onComplete, delay = 0, debugId = "?" }) {
           {/* Glow */}
           <Sphere ref={glowRef} args={[path.size * 2, 8, 8]}>
             <meshBasicMaterial
-              color="#8AFFFF"
+              color="#bfe6ff"
               transparent
               opacity={0.3}
               blending={THREE.AdditiveBlending}
@@ -196,74 +190,8 @@ function Comet({ path, onComplete, delay = 0, debugId = "?" }) {
   );
 }
 
-/* ---------- SparkSystem ---------- */
-function SparkSystem({ count = 50 }) {
-  const meshRef = useRef();
-  const particlesRef = useRef([]);
-
-  useEffect(() => {
-    particlesRef.current = Array.from({ length: count }, () => {
-      const p = new THREE.Vector3(
-        THREE.MathUtils.randFloat(-50, 50),
-        THREE.MathUtils.randFloat(-30, 40),
-        THREE.MathUtils.randFloat(-50, 50)
-      );
-      const v = new THREE.Vector3(
-        THREE.MathUtils.randFloat(-0.5, 0.5),
-        THREE.MathUtils.randFloat(-1, -0.2),
-        THREE.MathUtils.randFloat(-0.5, 0.5)
-      );
-      return { position: p, velocity: v, life: 1, lifeSpeed: THREE.MathUtils.randFloat(0.1, 0.3) };
-    });
-  }, [count]);
-
-  const geometry = useMemo(() => {
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(count * 3), 3));
-    return geo;
-  }, [count]);
-
-  useFrame((_, delta) => {
-    if (!meshRef.current) return;
-    const positions = meshRef.current.geometry.attributes.position;
-
-    particlesRef.current.forEach((particle, i) => {
-      particle.life -= delta * particle.lifeSpeed;
-      if (particle.life <= 0) {
-        particle.position.set(
-          THREE.MathUtils.randFloat(-50, 50),
-          THREE.MathUtils.randFloat(30, 40),
-          THREE.MathUtils.randFloat(-50, 50)
-        );
-        particle.velocity.set(
-          THREE.MathUtils.randFloat(-0.5, 0.5),
-          THREE.MathUtils.randFloat(-1, -0.2),
-          THREE.MathUtils.randFloat(-0.5, 0.5)
-        );
-        particle.life = 1;
-      }
-      particle.position.add(particle.velocity.clone().multiplyScalar(delta * 10));
-      positions.setXYZ(i, particle.position.x, particle.position.y, particle.position.z);
-    });
-
-    positions.needsUpdate = true;
-  });
-
-  return (
-    <points ref={meshRef} geometry={geometry}>
-      <pointsMaterial
-        size={0.05}
-        color="#FFD700"
-        transparent
-        blending={THREE.AdditiveBlending}
-        depthWrite={false}
-      />
-    </points>
-  );
-}
-
 /* ---------- Main component ---------- */
-export default function ShootingStars({ count = 8, sparkCount = 30 }) {
+export default function ShootingStars({ count = q(6, 4) }) {
   const [comets, setComets] = useState([]);
   const pathsRef = useRef([]);
   const cometIdCounter = useRef(0);
@@ -304,22 +232,7 @@ export default function ShootingStars({ count = 8, sparkCount = 30 }) {
           onComplete={() => handleCometComplete(comet.id)}
         />
       ))}
-      <SparkSystem count={sparkCount} />
-      <Instances limit={20} position={[0, 0, -100]}>
-        <sphereGeometry args={[0.02, 4, 4]} />
-        <meshBasicMaterial color="#FFA500" />
-        {Array.from({ length: 20 }, (_, i) => (
-          <Instance
-            key={i}
-            position={[
-              THREE.MathUtils.randFloat(-100, 100),
-              THREE.MathUtils.randFloat(0, 50),
-              THREE.MathUtils.randFloat(-50, 50),
-            ]}
-            scale={THREE.MathUtils.randFloat(0.5, 1.5)}
-          />
-        ))}
-      </Instances>
+      {/* Spark particles removed: square point sprites read as noise */}
     </group>
   );
 }

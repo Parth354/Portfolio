@@ -1,11 +1,27 @@
-import React, { Suspense,lazy, useEffect } from "react";
+import React, { Suspense, lazy, useEffect } from "react";
 import { Canvas } from "@react-three/fiber";
 import { useProgress } from "@react-three/drei";
+import { IS_LOW_END } from "../utils/device";
 const Scene = lazy(() => import("./Scene"));
 
-function LoadingManager({ setIsLoading }) {
-  const { active } = useProgress();
-  useEffect(() => { if (!active) setIsLoading(false); }, [active, setIsLoading]);
+// Sends real asset-load progress to the boot loader in index.html.
+function ProgressReporter() {
+  const { progress } = useProgress();
+  useEffect(() => {
+    window.__boot?.set(progress);
+  }, [progress]);
+  return null;
+}
+
+// Mounts only after every suspended asset in the scene has resolved.
+// Wait two frames so shaders compile before the loader fades out.
+function ReadySignal({ setIsLoading }) {
+  useEffect(() => {
+    let id = requestAnimationFrame(() => {
+      id = requestAnimationFrame(() => setIsLoading(false));
+    });
+    return () => cancelAnimationFrame(id);
+  }, [setIsLoading]);
   return null;
 }
 
@@ -15,15 +31,18 @@ export default function CanvasBackground({ isLoading, setIsLoading }) {
       id="canvas-container"
       style={{
         opacity: isLoading ? 0 : 1,
-        pointerEvents: isLoading ? "none" : "auto",
-        transition: "opacity 1s ease-in 0.5s",
+        transition: "opacity 1.2s ease-out",
       }}
     >
-      <Canvas gl={{ antialias: true, alpha: false }}>
+      <ProgressReporter />
+      <Canvas
+        dpr={IS_LOW_END ? [1, 1.25] : [1, 1.5]}
+        gl={{ antialias: false, alpha: false, powerPreference: "high-performance" }}
+      >
+        <color attach="background" args={["#03020a"]} />
         <Suspense fallback={null}>
-          <color attach="background" args={["#000000"]} />
           <Scene />
-          <LoadingManager setIsLoading={setIsLoading} />
+          <ReadySignal setIsLoading={setIsLoading} />
         </Suspense>
       </Canvas>
     </div>

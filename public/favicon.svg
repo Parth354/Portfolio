@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="disk" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ea6aa4"/>
+      <stop offset="0.5" stop-color="#fff4cf"/>
+      <stop offset="1" stop-color="#f4c24f"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0.45" stop-color="#f4c24f" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#f4c24f" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="#07060f"/>
+  <circle cx="32" cy="32" r="22" fill="url(#glow)"/>
+  <!-- back half of the accretion disk -->
+  <path d="M5 33 A27 8 -12 0 1 59 31" fill="none" stroke="url(#disk)" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+  <!-- photon ring and event horizon -->
+  <circle cx="32" cy="32" r="12.5" fill="none" stroke="#fff4cf" stroke-width="1.6"/>
+  <circle cx="32" cy="32" r="11" fill="#000"/>
+  <!-- front half of the disk crosses in front of the horizon -->
+  <path d="M5 33 A27 8 -12 0 0 59 31" fill="none" stroke="url(#disk)" stroke-width="4.5" stroke-linecap="round"/>
+</svg>

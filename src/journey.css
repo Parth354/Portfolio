@@ -1,0 +1,217 @@
+/* ---------- 3D JOURNEY ----------
+   Pinned stage, one snap point per story beat. No cards: each beat is
+   narration over the scene, like subtitles in a film. */
+
+.journey { position: relative; width: 100%; }
+.journey-snap {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  scroll-snap-align: start;
+  pointer-events: none;
+}
+.journey-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+}
+/* soft shade behind the narration so text reads over any world */
+.journey-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(7, 6, 15, 0.82) 0%, rgba(7, 6, 15, 0.55) 30%, rgba(7, 6, 15, 0) 58%);
+}
+
+.journey-step {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 1.5rem 0 clamp(7rem, 11vw, 10rem);
+  pointer-events: none;
+  visibility: hidden;
+  transition: visibility 0s linear 0.6s;
+}
+.journey-step.is-active { pointer-events: auto; visibility: visible; transition: none; }
+
+/* ---------- narration ---------- */
+.narration { max-width: 34rem; color: var(--hull); }
+.narration > * {
+  opacity: 0;
+  transform: translateY(18px);
+  filter: blur(6px);
+  transition: opacity 0.5s ease, transform 0.5s ease, filter 0.5s ease;
+}
+.is-active .narration > * {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  transition: opacity 0.9s ease, transform 1s cubic-bezier(0.16, 1, 0.3, 1), filter 0.9s ease;
+}
+/* lines arrive one after another */
+.is-active .narration > :nth-child(1) { transition-delay: 0.15s; }
+.is-active .narration > :nth-child(2) { transition-delay: 0.35s; }
+.is-active .narration > :nth-child(3) { transition-delay: 0.65s; }
+.is-active .narration > :nth-child(4) { transition-delay: 0.95s; }
+.is-active .narration > :nth-child(5) { transition-delay: 1.2s; }
+.is-past .narration > * { transform: translateY(-18px); }
+
+.n-portrait { display: block; margin-bottom: 1.25rem; }
+.n-portrait img {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 3px #07060f, 0 0 0 5px var(--gold), 0 0 40px rgba(244, 194, 79, 0.4);
+}
+.n-kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 0.9rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--hue);
+}
+.n-kicker::before { content: ""; width: 32px; height: 2px; border-radius: 2px; background: currentColor; box-shadow: 0 0 10px currentColor; }
+
+.n-title {
+  margin: 0;
+  font-size: clamp(2.3rem, 5vw, 4rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.02;
+  text-shadow: 0 2px 30px rgba(0, 0, 0, 0.6);
+}
+.n-body { margin-top: 1.1rem; }
+.n-body p { margin: 0; font-size: clamp(1.05rem, 1.5vw, 1.25rem); line-height: 1.6; color: rgba(238, 236, 246, 0.86); max-width: 32rem; }
+.n-body p + p { margin-top: 0.6rem; }
+.n-metric { color: var(--muted) !important; font-size: 1rem !important; }
+.n-metric strong { color: var(--hue); font-size: 1.6rem; font-weight: 700; letter-spacing: -0.03em; margin-right: 0.35rem; }
+.n-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; margin-top: 1.6rem; }
+
+.n-links { display: flex; flex-wrap: wrap; gap: 1.25rem; margin: 0; }
+.n-links a {
+  color: var(--hull);
+  font-weight: 600;
+  text-decoration: none;
+  padding-bottom: 2px;
+  border-bottom: 2px solid var(--hue, var(--gold));
+  transition: color 0.2s ease;
+}
+.n-links a:hover { color: var(--hue, var(--gold)); }
+.n-note { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+.n-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.n-list a { color: var(--hull); font-weight: 600; text-decoration: none; border-bottom: 1px solid rgba(63, 211, 207, 0.6); }
+.n-list a:hover { color: var(--teal); }
+.n-list span { display: block; color: var(--muted); font-size: 0.92rem; margin-top: 0.1rem; }
+
+.n-skills { margin: 0; display: grid; gap: 0.85rem; }
+.n-skills dt { font-weight: 600; color: var(--hue); font-size: 0.95rem; }
+.n-skills dd { margin: 0.1rem 0 0; color: rgba(238, 236, 246, 0.82); line-height: 1.5; }
+
+.n-email {
+  font-size: clamp(1.2rem, 2.6vw, 1.7rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--hull) !important;
+  text-decoration: none;
+  border-bottom: 2px solid var(--gold);
+  word-break: break-all;
+}
+.n-email:hover { color: var(--gold) !important; }
+
+.icon-links { display: flex; gap: 0.4rem; }
+.icon-links a { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; color: rgba(238, 236, 246, 0.8); transition: color 0.2s ease, background 0.2s ease; }
+.icon-links a:hover { color: #fff; background: rgba(238, 236, 246, 0.1); }
+.icon-links svg { width: 18px; height: 18px; }
+
+/* beat dots, bottom center */
+.journey-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 1.5rem;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.journey-dots li { width: 8px; height: 8px; border-radius: 999px; background: rgba(238, 236, 246, 0.25); transition: width 0.3s ease, background 0.3s ease; }
+.journey-dots li.done { background: rgba(63, 211, 207, 0.55); }
+.journey-dots li.on { width: 26px; background: var(--gold); }
+
+/* ---------- route rail (left) ---------- */
+.route-rail { position: fixed; left: 28px; top: 50%; transform: translateY(-50%); z-index: 40; }
+.route-rail ol { list-style: none; margin: 0; padding: 0; position: relative; }
+.route-rail ol::before { content: ""; position: absolute; left: 6px; top: 8px; bottom: 8px; width: 1px; background: linear-gradient(180deg, rgba(238, 236, 246, 0.35), rgba(238, 236, 246, 0.1)); }
+.route-rail li + li { margin-top: 1.4rem; }
+.route-rail button { display: flex; align-items: center; gap: 0.75rem; background: none; border: 0; padding: 0; cursor: pointer; color: rgba(238, 236, 246, 0.55); font: 500 0.82rem/1 var(--font-body); }
+.route-node { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid rgba(238, 236, 246, 0.45); background: #07060f; position: relative; z-index: 1; transition: all 0.3s ease; }
+.route-rail li.done .route-node { border-color: var(--teal); background: rgba(63, 211, 207, 0.35); }
+.route-rail li.on .route-node { border-color: var(--gold); background: var(--gold); box-shadow: 0 0 12px var(--gold); }
+.route-rail li.on button { color: #fff; font-weight: 600; }
+.route-label { opacity: 0; transform: translateX(-4px); transition: opacity 0.25s ease, transform 0.25s ease; }
+.route-rail li.on .route-label, .route-rail:hover .route-label, .route-rail button:focus-visible .route-label { opacity: 1; transform: none; }
+.route-rail button:focus-visible { outline: 2px solid var(--teal); outline-offset: 4px; border-radius: 6px; }
+
+/* hero scroll cue */
+.scroll-cue { position: absolute; left: 50%; bottom: 2rem; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 0.6rem; color: rgba(238, 236, 246, 0.75); font-size: 0.85rem; pointer-events: none; }
+.scroll-cue span { width: 22px; height: 36px; border-radius: 12px; border: 1.5px solid rgba(238, 236, 246, 0.5); position: relative; }
+.scroll-cue span::after { content: ""; position: absolute; left: 50%; top: 7px; width: 4px; height: 7px; margin-left: -2px; border-radius: 2px; background: var(--gold); animation: cue 1.8s ease-in-out infinite; }
+@keyframes cue { 0% { transform: translateY(0); opacity: 1; } 70% { transform: translateY(12px); opacity: 0; } 100% { opacity: 0; } }
+
+/* ---------- phones: world on top, narration below ---------- */
+/* portrait screens match useAnchor() in StoryChapters.jsx (aspect < 0.85) */
+@media (max-aspect-ratio: 17/20) {
+  .journey-stage::before { background: linear-gradient(0deg, rgba(7, 6, 15, 0.9) 0%, rgba(7, 6, 15, 0.6) 45%, rgba(7, 6, 15, 0) 70%); }
+  .journey-step { align-items: flex-end; padding: 0 1.25rem 5.5rem; }
+  .narration { max-width: none; }
+  .n-title { font-size: clamp(2rem, 9vw, 2.8rem); }
+}
+@media (max-width: 900px) {
+  .journey-step { padding-left: 1.25rem; }
+  .route-rail { left: 50%; top: auto; bottom: 14px; transform: translateX(-50%); }
+  .route-rail ol { display: flex; gap: 1.1rem; }
+  .route-rail ol::before { left: 8px; right: 8px; top: 6px; bottom: auto; width: auto; height: 1px; }
+  .route-rail li + li { margin-top: 0; }
+  .route-label { display: none; }
+  .journey-dots { bottom: 3rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .narration > *, .is-active .narration > * { transition: opacity 0.3s ease; transform: none; filter: none; }
+  .scroll-cue span::after { animation: none; }
+}
+
+/* ---------- flight log (top-left HUD) ---------- */
+.flight-log {
+  position: fixed;
+  top: 22px;
+  left: 28px;
+  z-index: 40;
+  pointer-events: none;
+  font-family: var(--font-body);
+}
+.fl-title { margin: 0; font-size: 0.85rem; font-weight: 600; color: var(--hull); letter-spacing: -0.01em; }
+.fl-row { display: flex; gap: 0.75rem; margin: 0.25rem 0 0; font-size: 0.78rem; color: var(--muted); }
+.fl-clock { color: var(--gold); font-variant-numeric: tabular-nums; }
+
+/* back to 2D, at the end of the story */
+.n-return {
+  background: none;
+  border: 0;
+  padding: 0 0 2px;
+  cursor: pointer;
+  font: 600 1rem/1.4 var(--font-body);
+  color: var(--muted);
+  border-bottom: 2px dashed rgba(238, 236, 246, 0.35);
+}
+.n-return:hover { color: var(--hull); border-bottom-color: var(--teal); }
+.n-return:focus-visible { outline: 2px solid var(--teal); outline-offset: 4px; }

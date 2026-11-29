@@ -1,0 +1,16 @@
+/* ---------- 3D VIEW TOKENS ----------
+   The Hubble "SHO" palette, shared with the 2D view:
+   oxygen teal, sulfur gold, hydrogen magenta. */
+:root {
+  --hull: #eeecf6;
+  --teal: #3fd3cf;
+  --gold: #f4c24f;
+  --magenta: #ea6aa4;
+  --muted: #a9a3c2;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+#content-container { font-family: var(--font-body); color: var(--hull); }
+
+/* Keyboard focus is always visible in the 3D view */
+#content-container :focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; border-radius: 4px; }

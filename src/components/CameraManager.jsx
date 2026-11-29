@@ -47,12 +47,12 @@ export default function CameraManager() {
         onUpdate: () => camera.lookAt(...cfg.lookAt),
       })
 
+      const ids = ["hero-section", "about-section", "projects-section", "skills-section", "contact-section"]
       return ScrollTrigger.create({
-        trigger: `#content-container`,
+        trigger: `#${ids[index]}`,
         scroller,
-        start: () => `${index * 100}% top`,
-        end: () => `${(index + 1) * 100}% top`,
-        scrub: true,
+        start: "top center",
+        end: "bottom center",
         onEnter: () => tl.play(),
         onEnterBack: () => tl.play(),
         onLeave: () => tl.progress(1),

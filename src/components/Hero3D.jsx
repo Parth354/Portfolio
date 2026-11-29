@@ -1,154 +1,117 @@
 // src/components/Hero3D.jsx
-import { forwardRef, useEffect, useRef, useState, useMemo } from "react"
-import { Text3D } from "@react-three/drei"
+// The 3D title: name + a rotating role line, both centred on the starship's axis.
+// - One Text3D per line (real kerning), centred with <Center>.
+// - Scaled to fit about 80% of the visible width, so it fits phones and desktops.
+// - Roles change with a short vertical "flip", so the centred line never jitters.
+import { forwardRef, useEffect, useRef, useState } from "react"
+import { Text3D, Center, useFont } from "@react-three/drei"
 import { useThree } from "@react-three/fiber"
+import * as THREE from "three"
 import gsap from "gsap"
+import { isPortrait } from "../utils/device"
 
-const rotatingKeywords = [
+const FONT_URL = "/fonts/inter-bold-subset.json"
+useFont.preload(FONT_URL)
+
+const ROLES = [
+  "Forward Deployment Engineer",
+  "AI Automation at Exotel",
   "Full Stack Developer",
-  "Android Engineer",
-  "Next.js | React.js",
-  "Kotlin | Node.js",
-  "Cloud & AI Enthusiast",
+  "React | Next.js | FastAPI",
 ]
 
+const NAME_SIZE = 1.6
+const ROLE_SIZE = 0.5
+const CAMERA_Z = 10 // hero camera distance (CameraManager)
+
 const Hero3D = forwardRef(function Hero3D(props, ref) {
-  const text = "PARTH BAJAJ"
-  const letters = text.split("")
-  const keywordRef = useRef()
+  const { size, camera } = useThree()
+  const nameFit = useRef()
+  const roleFit = useRef()
+  const roleFlip = useRef()
+  const intro = useRef()
+  const [roleIndex, setRoleIndex] = useState(0)
+  const widths = useRef({ name: 1, role: 1 })
 
-  const [displayedText, setDisplayedText] = useState("")
+  // Visible width at the title's depth, from the camera's real field of view
+  const visibleWidth = () => {
+    const fov = THREE.MathUtils.degToRad(camera.fov || 75)
+    return 2 * Math.tan(fov / 2) * CAMERA_Z * (size.width / size.height)
+  }
 
-  const { viewport } = useThree()
-  const screenWidth = viewport.width
+  // Fit both lines to the screen; the role line never grows past the name's scale
+  const fit = () => {
+    // phones: use more of the narrow width so the role line stays readable
+    const target = visibleWidth() * (isPortrait() ? 0.92 : 0.8)
+    const nameScale = Math.min(1, target / widths.current.name)
+    if (nameFit.current) nameFit.current.scale.setScalar(nameScale)
+    if (roleFit.current) {
+      const roleScale = Math.min(nameScale, (target * 0.92) / widths.current.role)
+      roleFit.current.scale.setScalar(roleScale)
+      roleFit.current.position.y = -NAME_SIZE * 0.95 * nameScale
+    }
+  }
+  useEffect(fit) // re-fit after every render (resize, role change)
 
-  // === Responsive font sizes ===
-  const mainFontSize = screenWidth > 12 ? 1.6 : screenWidth > 5 ? 0.6 : 0.4
-  const keywordFontSize = screenWidth > 12 ? 0.55 : screenWidth > 5 ? 0.28 : 0.2
-  const letterSpacing = mainFontSize * 1
-
-  const totalWidth = useMemo(
-    () => (letters.length - 1) * letterSpacing,
-    [letters.length, letterSpacing]
-  )
-  const startX = -totalWidth / 2
-
-  /* --- Animate name letters on load --- */
+  // Entrance: the title rises and scales in once
   useEffect(() => {
-    if (!ref?.current) return
-    ref.current.children[0].children.forEach((letterGroup, i) => {
-      gsap.fromTo(
-        letterGroup.scale,
-        { x: 0, y: 0, z: 0 },
-        {
-          x: 1,
-          y: 1,
-          z: 1,
-          duration: 0.7,
-          delay: i * 0.1,
-          ease: "back.out(2)",
-        }
-      )
-      gsap.fromTo(
-        letterGroup.position,
-        { y: -2 },
-        {
-          y: 0,
-          duration: 0.7,
-          delay: i * 0.1,
-          ease: "power3.out",
-        }
-      )
-    })
-  }, [ref])
+    if (!intro.current) return
+    gsap.fromTo(intro.current.scale, { x: 0.6, y: 0.6, z: 0.6 }, { x: 1, y: 1, z: 1, duration: 1.2, ease: "back.out(1.6)", delay: 0.2 })
+    // phones: the title sits in the dark sky above the ship's nose
+    const restY = isPortrait() ? 2.4 : 0
+    gsap.fromTo(intro.current.position, { y: restY - 1.5 }, { y: restY, duration: 1.2, ease: "power3.out", delay: 0.2 })
+  }, [])
 
-  /* --- Typing + deleting effect with GSAP --- */
+  // Role flip: squash to zero height, swap the text, open back up
   useEffect(() => {
-    let i = 0
-    const loop = () => {
-      const word = rotatingKeywords[i]
-      gsap.to({}, { duration: 0.3, onComplete: () => typeWord(word) })
-    }
-
-    const typeWord = (word) => {
-      gsap.to({ j: 0 }, {
-        j: word.length,
-        duration: word.length * 0.05,
-        ease: "none",
-        onUpdate: function () {
-          setDisplayedText(word.slice(0, Math.floor(this.targets()[0].j)))
-        },
+    const id = setInterval(() => {
+      const g = roleFlip.current
+      if (!g) return
+      gsap.to(g.scale, {
+        y: 0.001,
+        duration: 0.22,
+        ease: "power2.in",
         onComplete: () => {
-          gsap.to({}, { duration: 1, onComplete: () => deleteWord(word) }) // pause before delete
-        }
-      })
-    }
-
-    const deleteWord = (word) => {
-      gsap.to({ j: word.length }, {
-        j: 0,
-        duration: word.length * 0.03,
-        ease: "none",
-        onUpdate: function () {
-          setDisplayedText(word.slice(0, Math.floor(this.targets()[0].j)))
+          setRoleIndex((i) => (i + 1) % ROLES.length)
+          gsap.to(g.scale, { y: 1, duration: 0.3, ease: "power2.out", delay: 0.05 })
         },
-        onComplete: () => {
-          i = (i + 1) % rotatingKeywords.length
-          loop()
-        }
       })
-    }
-
-    loop()
+    }, 2800)
+    return () => clearInterval(id)
   }, [])
 
   return (
-    <group ref={ref} position={[0, 0, 0]} {...props}>
-      {/* Main Name */}
-      <group position={[0, 0, 0]}>
-        {letters.map((letter, index) => (
-          <group key={index} position={[startX + index * letterSpacing, 0, 0]}>
+    <group ref={ref} {...props}>
+      <group ref={intro}>
+        <group ref={nameFit}>
+          <Center onCentered={({ width }) => { widths.current.name = width; fit() }}>
             <Text3D
-              font="/Inter-Bold.json"
-              size={mainFontSize}
-              height={mainFontSize * 0.09}
-              curveSegments={15}
+              font={FONT_URL}
+              size={NAME_SIZE}
+              height={NAME_SIZE * 0.12}
+              curveSegments={6}
+              letterSpacing={0.04}
               bevelEnabled
-              bevelThickness={mainFontSize * 0.06}
-              bevelSize={mainFontSize * 0.03}
-              bevelOffset={0}
+              bevelThickness={NAME_SIZE * 0.05}
+              bevelSize={NAME_SIZE * 0.025}
               bevelSegments={2}
             >
-              {letter === " " ? "\u00A0" : letter}
-              <meshStandardMaterial
-                color="#00aaff"
-                emissive="#33aaff"
-                emissiveIntensity={1.1}
-                metalness={0.9}
-                roughness={0.2}
-              />
+              PARTH BAJAJ
+              <meshStandardMaterial color="#f4f2fa" emissive="#3fd3cf" emissiveIntensity={0.35} metalness={0.6} roughness={0.35} />
             </Text3D>
-          </group>
-        ))}
-      </group>
+          </Center>
+        </group>
 
-      {/* Rotating keyword (shifted forward in Z so it's never hidden) */}
-      <group ref={keywordRef} position={[-3, -1.2, 0.5]} scale={[1, 1, 1]}>
-        <Text3D
-          font="/Inter-Bold.json"
-          size={keywordFontSize}
-          height={keywordFontSize * 0.22}
-          curveSegments={12}
-        >
-          {displayedText}
-          <meshStandardMaterial
-            color="#ff66cc"
-            emissive="#ff33aa"
-            emissiveIntensity={0.9}
-            metalness={0.6}
-            roughness={0.25}
-          />
-        </Text3D>
+        <group ref={roleFit} position={[0, -NAME_SIZE * 0.95, 0.3]}>
+          <group ref={roleFlip}>
+            <Center onCentered={({ width }) => { widths.current.role = width; fit() }}>
+              <Text3D font={FONT_URL} size={ROLE_SIZE} height={ROLE_SIZE * 0.2} curveSegments={4}>
+                {ROLES[roleIndex]}
+                <meshStandardMaterial color="#f4c24f" emissive="#f4a630" emissiveIntensity={0.55} metalness={0.4} roughness={0.35} />
+              </Text3D>
+            </Center>
+          </group>
+        </group>
       </group>
     </group>
   )

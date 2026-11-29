@@ -37,7 +37,7 @@ html, body, #root {
   overflow-y: auto;
   scroll-snap-type: y mandatory;
   -webkit-overflow-scrolling: touch;
-  padding-top: 64px;
+
 }
 #content-container::-webkit-scrollbar { display: none; }
 
