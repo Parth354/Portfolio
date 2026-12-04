@@ -64,15 +64,15 @@ export default function Scene() {
       <ambientLight intensity={0.07} color="#8aa4ff" />
       <directionalLight
         position={[15, 20, -20]}
-        intensity={3.6}
+        intensity={3.4}
         color="#fff1dc"
         castShadow
       />
       {/* Front-left rim/key light so the 3D title & ship nose read with crisp HDR depth */}
       <directionalLight
         position={[-10, 6, 14]}
-        intensity={1.15}
-        color="#dff2ff"
+        intensity={0.95}
+        color="#eef4ff"
       />
 
       {/* Deep-space backdrop: nebula, distant sun, two star layers for parallax */}

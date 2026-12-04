@@ -57,8 +57,9 @@ const Hero3D = forwardRef(function Hero3D(props, ref) {
   useEffect(() => {
     if (!intro.current) return
     gsap.fromTo(intro.current.scale, { x: 0.6, y: 0.6, z: 0.6 }, { x: 1, y: 1, z: 1, duration: 1.2, ease: "back.out(1.6)", delay: 0.2 })
-    // phones: the title sits in the dark sky above the ship's nose
-    const restY = isPortrait() ? 2.4 : 0
+    // phones: the title sits in the dark sky above the ship's nose;
+    // desktop: sit slightly above center so the starship frames below it cleanly
+    const restY = isPortrait() ? 2.4 : 1.15
     gsap.fromTo(intro.current.position, { y: restY - 1.5 }, { y: restY, duration: 1.2, ease: "power3.out", delay: 0.2 })
   }, [])
 
@@ -97,7 +98,7 @@ const Hero3D = forwardRef(function Hero3D(props, ref) {
               bevelSegments={4}
             >
               PARTH BAJAJ
-              <meshStandardMaterial color="#ffffff" emissive="#188890" emissiveIntensity={0.22} metalness={0.78} roughness={0.16} />
+              <meshStandardMaterial color="#f2efe9" emissive="#1a1d24" emissiveIntensity={0.12} metalness={0.35} roughness={0.34} />
             </Text3D>
           </Center>
         </group>
@@ -107,7 +108,7 @@ const Hero3D = forwardRef(function Hero3D(props, ref) {
             <Center onCentered={({ width }) => { widths.current.role = width; fit() }}>
               <Text3D font={FONT_URL} size={ROLE_SIZE} height={ROLE_SIZE * 0.2} curveSegments={10}>
                 {ROLES[roleIndex]}
-                <meshStandardMaterial color="#ffd86b" emissive="#ff9500" emissiveIntensity={0.55} metalness={0.55} roughness={0.2} />
+                <meshStandardMaterial color="#f5c451" emissive="#d98a16" emissiveIntensity={0.42} metalness={0.25} roughness={0.32} />
               </Text3D>
             </Center>
           </group>

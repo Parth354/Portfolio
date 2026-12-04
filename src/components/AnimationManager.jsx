@@ -22,13 +22,13 @@ const ORDER = ["hero", "about", "projects", "skills", "contact"];
 const STAGING = {
   wide: {
     ship: {
-      hero: { x: 0, y: 4, z: -10, scale: 2.5 },
+      hero: { x: 0, y: -2.2, z: -10, scale: 1.45 },
       about: { x: -13, y: 4, z: 0, scale: 0.2 },
       projects: { x: -13, y: 4, z: 0, scale: 0.2 },
       skills: { x: -13, y: 4, z: 0, scale: 0.2 },
       contact: { x: -13, y: 4, z: 0, scale: 0.2 },
     },
-    planet: { x: -12, y: 5, z: 0, scale: 0.1 }, // part of the hero scene only
+    planet: { x: -10.5, y: 2.3, z: -3, scale: 0.085 }, // part of the hero scene only
     hole: { x: 16, y: 0, z: 0, scale: 1.8 },
   },
   portrait: {

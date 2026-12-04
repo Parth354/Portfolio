@@ -1,27 +1,37 @@
-import { useRef, useLayoutEffect, useMemo, forwardRef } from "react"
-import { useFrame, extend } from "@react-three/fiber"
-import { useGLTF, SpotLight } from "@react-three/drei"
-import * as THREE from "three"
+import { useRef, useLayoutEffect, forwardRef } from "react"
+import { useFrame, useThree, extend } from "@react-three/fiber"
+import { useGLTF } from "@react-three/drei"
 import EngineFlameMaterial from "./shaders/EngineFlameMaterial"
 
 extend({ EngineFlameMaterial })
 
 const Starship = forwardRef(function Starship(props, ref) {
   const { scene } = useGLTF("/starship/scene.gltf")
+  const gl = useThree((s) => s.gl)
   const flameMaterialRef = useRef()
 
-  // Apply tweaks to model materials
+  // Preserve the GLTF's authored PBR textures (baseColor, metallicRoughness, normal, emissive)
+  // and enable anisotropic filtering so hull seams & tiles stay crisp at grazing angles.
   useLayoutEffect(() => {
+    const maxAniso = Math.min(8, gl.capabilities.getMaxAnisotropy())
     scene.traverse((child) => {
-      if (child.isMesh) {
-        child.material.color.set("white")
+      if (child.isMesh && child.material) {
         child.castShadow = true
-        child.material.envMapIntensity = 1.2
-        child.material.metalness = 0.55
-        child.material.roughness = 0.32
+        const m = child.material
+        m.color.set("#ffffff")
+        m.metalness = 1
+        m.roughness = 1
+        m.envMapIntensity = 0.85
+        m.emissiveIntensity = 0.75
+        ;[m.map, m.normalMap, m.roughnessMap, m.metalnessMap, m.emissiveMap].forEach((tex) => {
+          if (tex) {
+            tex.anisotropy = maxAniso
+            tex.needsUpdate = true
+          }
+        })
       }
     })
-  }, [scene])
+  }, [scene, gl])
 
   // Animate flame shader
   useFrame((state) => {
@@ -30,31 +40,10 @@ const Starship = forwardRef(function Starship(props, ref) {
     }
   })
 
-  // Spotlight target (memoized so it is not recreated on every render)
-  const lightTarget = useMemo(() => {
-    const o = new THREE.Object3D()
-    o.position.set(0, 0, -5)
-    return o
-  }, [])
-
   return (
     <group ref={ref} {...props}>
-      {/* Starship model */}
-      <primitive object={scene} scale={0.008} rotation-y={Math.PI/5} />
-
-      {/* Spotlight */}
-      <SpotLight
-        target={lightTarget}
-        position={[0, 1, 0]}
-        angle={0.5}
-        penumbra={0.5}
-        distance={30}
-        intensity={0.8}
-        opacity={0.18}
-        color="cyan"
-        castShadow
-      />
-      <primitive object={lightTarget} />
+      {/* Starship model in a sleek 3/4 flight attitude */}
+      <primitive object={scene} scale={0.008} rotation={[0.22, Math.PI * 0.28, -0.26]} />
 
       {/* Engine Flame */}
       <mesh
