@@ -2,17 +2,23 @@
 // blue reflection dust, faint H-alpha red and OIII teal emission,
 // and a Milky Way band. Kept below the bloom threshold, so it never glows.
 //
-// Performance: the nebula has no fine detail, so the noise runs per VERTEX
-// (about 13k vertices) instead of per pixel (millions). The GPU blends the
-// colors between vertices. Same look, a small fraction of the cost.
+// Computed per-pixel with 4-octave FBM + 8-bit dithering so clouds stay crisp
+// and free of vertex-interpolation blur or dark-sky color banding.
 import { useRef } from "react"
 import { useFrame } from "@react-three/fiber"
 import * as THREE from "three"
-import { q } from "../utils/device"
 
 const vertexShader = /* glsl */ `
+  varying vec3 vDir;
+  void main() {
+    vDir = normalize(position);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`
+
+const fragmentShader = /* glsl */ `
   uniform float uTime;
-  varying vec3 vColor;
+  varying vec3 vDir;
 
   float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   float noise(vec3 x) {
@@ -20,35 +26,32 @@ const vertexShader = /* glsl */ `
     return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
                mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
   }
-  float fbm(vec3 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * noise(p); p *= 2.02; a *= 0.5; } return v; }
+  float fbm(vec3 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }
 
   void main() {
-    vec3 d = normalize(position);
+    vec3 d = normalize(vDir);
     vec3 p = d * 2.4 + vec3(uTime * 0.003, 0.0, 0.0);
 
     float bandY = d.y + 0.25 * d.x - 0.1;
-    float band = exp(-bandY * bandY * 9.0);
-    float lanes = smoothstep(0.45, 0.75, fbm(p * 3.0 + 7.0));
+    float band = exp(-bandY * bandY * 14.0);
+    float lanes = smoothstep(0.42, 0.72, fbm(p * 3.2 + 7.0));
     float gas = fbm(p + fbm(p * 1.6));
+    float wisp = pow(smoothstep(0.46, 0.92, gas), 2.0);
 
-    vec3 dust   = vec3(0.10, 0.17, 0.36);  // blue reflection nebula
-    vec3 halpha = vec3(0.50, 0.10, 0.20);  // hydrogen emission
-    vec3 oiii   = vec3(0.06, 0.34, 0.38);  // oxygen emission
-    vec3 core   = vec3(0.55, 0.48, 0.40);  // warm galactic core light
+    vec3 dust   = vec3(0.06, 0.14, 0.42);  // deep blue reflection nebula
+    vec3 halpha = vec3(0.45, 0.06, 0.18);  // hydrogen emission
+    vec3 oiii   = vec3(0.03, 0.28, 0.34);  // oxygen emission
+    vec3 core   = vec3(0.28, 0.22, 0.18);  // subtle warm galactic core
 
-    vec3 col = dust * smoothstep(0.5, 0.9, gas);
-    col += halpha * smoothstep(0.58, 0.85, fbm(p * 1.8 + 3.0)) * 0.9;
-    col += oiii * smoothstep(0.6, 0.9, fbm(p * 2.2 - 5.0)) * 0.7;
-    col += core * band * smoothstep(0.3, 0.8, gas) * (1.0 - lanes * 0.9) * 0.7;
-    vColor = col * 0.3;
+    vec3 col = dust * wisp;
+    col += halpha * pow(smoothstep(0.58, 0.90, fbm(p * 1.9 + 3.0)), 2.0) * 0.85;
+    col += oiii * pow(smoothstep(0.60, 0.92, fbm(p * 2.3 - 5.0)), 2.0) * 0.7;
+    col += core * band * wisp * (1.0 - lanes * 0.92) * 0.55;
 
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    // Keep space deep black; subtle dither prevents 8-bit banding
+    float dither = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
+    gl_FragColor = vec4(max(col * 0.085 + dither, 0.0), 1.0);
   }
-`
-
-const fragmentShader = /* glsl */ `
-  varying vec3 vColor;
-  void main() { gl_FragColor = vec4(vColor, 1.0); }
 `
 
 export default function Nebula() {
@@ -58,7 +61,7 @@ export default function Nebula() {
   })
   return (
     <mesh renderOrder={-2} frustumCulled={false}>
-      <sphereGeometry args={[450, q(160, 96), q(80, 48)]} />
+      <sphereGeometry args={[450, 48, 24]} />
       <shaderMaterial
         ref={matRef}
         vertexShader={vertexShader}

@@ -1,4 +1,4 @@
-import { useRef, useLayoutEffect, forwardRef } from "react"
+import { useRef, useLayoutEffect, useMemo, forwardRef } from "react"
 import { useFrame, extend } from "@react-three/fiber"
 import { useGLTF, SpotLight } from "@react-three/drei"
 import * as THREE from "three"
@@ -16,9 +16,9 @@ const Starship = forwardRef(function Starship(props, ref) {
       if (child.isMesh) {
         child.material.color.set("white")
         child.castShadow = true
-        child.material.envMapIntensity = 1.5
-        child.material.metalness = 0.5
-        child.material.roughness = 0.4
+        child.material.envMapIntensity = 1.2
+        child.material.metalness = 0.55
+        child.material.roughness = 0.32
       }
     })
   }, [scene])
@@ -30,9 +30,12 @@ const Starship = forwardRef(function Starship(props, ref) {
     }
   })
 
-  // Spotlight target
-  const lightTarget = new THREE.Object3D()
-  lightTarget.position.set(0, 0, -5)
+  // Spotlight target (memoized so it is not recreated on every render)
+  const lightTarget = useMemo(() => {
+    const o = new THREE.Object3D()
+    o.position.set(0, 0, -5)
+    return o
+  }, [])
 
   return (
     <group ref={ref} {...props}>
@@ -47,6 +50,7 @@ const Starship = forwardRef(function Starship(props, ref) {
         penumbra={0.5}
         distance={30}
         intensity={0.8}
+        opacity={0.18}
         color="cyan"
         castShadow
       />

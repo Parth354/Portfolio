@@ -89,15 +89,15 @@ const Hero3D = forwardRef(function Hero3D(props, ref) {
               font={FONT_URL}
               size={NAME_SIZE}
               height={NAME_SIZE * 0.12}
-              curveSegments={6}
+              curveSegments={12}
               letterSpacing={0.04}
               bevelEnabled
               bevelThickness={NAME_SIZE * 0.05}
               bevelSize={NAME_SIZE * 0.025}
-              bevelSegments={2}
+              bevelSegments={4}
             >
               PARTH BAJAJ
-              <meshStandardMaterial color="#f4f2fa" emissive="#3fd3cf" emissiveIntensity={0.35} metalness={0.6} roughness={0.35} />
+              <meshStandardMaterial color="#ffffff" emissive="#188890" emissiveIntensity={0.22} metalness={0.78} roughness={0.16} />
             </Text3D>
           </Center>
         </group>
@@ -105,9 +105,9 @@ const Hero3D = forwardRef(function Hero3D(props, ref) {
         <group ref={roleFit} position={[0, -NAME_SIZE * 0.95, 0.3]}>
           <group ref={roleFlip}>
             <Center onCentered={({ width }) => { widths.current.role = width; fit() }}>
-              <Text3D font={FONT_URL} size={ROLE_SIZE} height={ROLE_SIZE * 0.2} curveSegments={4}>
+              <Text3D font={FONT_URL} size={ROLE_SIZE} height={ROLE_SIZE * 0.2} curveSegments={10}>
                 {ROLES[roleIndex]}
-                <meshStandardMaterial color="#f4c24f" emissive="#f4a630" emissiveIntensity={0.55} metalness={0.4} roughness={0.35} />
+                <meshStandardMaterial color="#ffd86b" emissive="#ff9500" emissiveIntensity={0.55} metalness={0.55} roughness={0.2} />
               </Text3D>
             </Center>
           </group>

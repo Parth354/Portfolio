@@ -67,9 +67,10 @@ const fragment = /* glsl */ `
       col = mix(ocean, ground, isLand);
       float clouds = smoothstep(0.55, 0.8, fbm(n * 4.0 + vec3(uTime * 0.01, 0.0, 0.0)));
       col = mix(col, vec3(0.95), clouds * 0.75);
-      // city lights on the night side
-      float cities = step(0.82, hash(floor(n * 90.0))) * isLand * (1.0 - clouds);
-      glow += vec3(1.0, 0.72, 0.35) * cities * (1.0 - day) * 1.4;
+      // city lights clustered in urban regions on the night side
+      float urban = smoothstep(0.52, 0.70, fbm(n * 8.0));
+      float cities = step(0.84, hash(floor(n * 110.0))) * urban * isLand * (1.0 - clouds);
+      glow += vec3(1.0, 0.72, 0.35) * cities * (1.0 - day) * 1.8;
       // ocean sun glint
       vec3 V = normalize(cameraPosition - vWorldPos);
       vec3 H = normalize(uSun + V);
@@ -85,9 +86,13 @@ const fragment = /* glsl */ `
       col = mix(uC2, uC1, f);
       float lat = asin(clamp(n.y, -1.0, 1.0));
       float lon = atan(n.z, n.x);
-      // thin graticule lines every 15 degrees, like a map projection grid
-      float gLat = smoothstep(0.94, 0.985, abs(fract(lat * 3.82) - 0.5) * 2.0);
-      float gLon = smoothstep(0.94, 0.985, abs(fract(lon * 3.82) - 0.5) * 2.0);
+      // thin graticule lines every 15 degrees, anti-aliased with fwidth
+      float latCoord = abs(fract(lat * 3.82) - 0.5) * 2.0;
+      float lonCoord = abs(fract(lon * 3.82) - 0.5) * 2.0;
+      float fwLat = max(fwidth(latCoord), 0.015);
+      float fwLon = max(fwidth(lonCoord), 0.015);
+      float gLat = smoothstep(0.95 - fwLat, 0.985 + fwLat, latCoord);
+      float gLon = smoothstep(0.95 - fwLon, 0.985 + fwLon, lonCoord);
       float grid = max(gLat, gLon);
       col = mix(col, uC3 * 0.5, grid * 0.6);
       glow += uC3 * grid * 0.55;
@@ -116,9 +121,9 @@ const atmoFragment = /* glsl */ `
   void main() {
     vec3 N = normalize(vWorldN);
     vec3 V = normalize(cameraPosition - vWorldPos);
-    float rim = pow(1.0 - abs(dot(N, V)), 3.5);
+    float rim = pow(1.0 - abs(dot(N, V)), 5.0);
     float day = smoothstep(-0.35, 0.7, dot(N, uSun));
-    gl_FragColor = vec4(uRim * rim * day * 1.8, rim * day);
+    gl_FragColor = vec4(uRim * rim * day * 1.1, rim * day * 0.85);
   }
 `
 
@@ -194,7 +199,7 @@ export default function World({ mode = 0, colors = ["#e8d3b0", "#c49a6c", "#9a5b
         <sphereGeometry args={[radius, seg, seg]} />
         <shaderMaterial ref={mat} vertexShader={vertex} fragmentShader={fragment} uniforms={uniforms} />
       </mesh>
-      <mesh scale={1.07}>
+      <mesh scale={1.035}>
         <sphereGeometry args={[radius, 48, 32]} />
         <shaderMaterial vertexShader={vertex} fragmentShader={atmoFragment} uniforms={atmoUniforms} transparent depthWrite={false} side={THREE.BackSide} blending={THREE.AdditiveBlending} />
       </mesh>

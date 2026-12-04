@@ -100,9 +100,10 @@ const ringFragment = /* glsl */ `
   void main() {
     float t = (length(vPos) - uInner) / (uOuter - uInner);
     if (t < 0.0 || t > 1.0) discard;
+    float fw = max(fwidth(t), 0.002);
     float bands = noise(t * 90.0) * 0.6 + noise(t * 260.0) * 0.4;
-    float gap = smoothstep(0.52, 0.55, t) * (1.0 - smoothstep(0.58, 0.61, t)); // Cassini division
-    float edge = smoothstep(0.0, 0.05, t) * (1.0 - smoothstep(0.92, 1.0, t));
+    float gap = smoothstep(0.52 - fw, 0.55 + fw, t) * (1.0 - smoothstep(0.58 - fw, 0.61 + fw, t)); // Cassini division
+    float edge = smoothstep(0.0, 0.03 + fw, t) * (1.0 - smoothstep(0.95 - fw, 1.0, t));
     float alpha = (0.25 + bands * 0.6) * edge * (1.0 - gap * 0.9);
     vec3 col = mix(vec3(0.75, 0.66, 0.52), vec3(0.95, 0.88, 0.74), bands);
     float light = 0.35 + 0.65 * abs(dot(normalize(vWorldN), uSun));

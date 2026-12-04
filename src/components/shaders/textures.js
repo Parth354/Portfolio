@@ -20,9 +20,10 @@ function radial(key, size, stops) {
 
 // Soft round dot for point particles (avoids square point sprites)
 export const dotTexture = () =>
-  radial("dot", 64, [
+  radial("dot", 128, [
     [0, "rgba(255,255,255,1)"],
-    [0.35, "rgba(255,255,255,0.6)"],
+    [0.22, "rgba(255,255,255,0.85)"],
+    [0.55, "rgba(255,255,255,0.22)"],
     [1, "rgba(255,255,255,0)"],
   ]);
 

@@ -36,10 +36,10 @@ export default function CanvasBackground({ isLoading, setIsLoading }) {
     >
       <ProgressReporter />
       <Canvas
-        dpr={IS_LOW_END ? [1, 1.25] : [1, 1.5]}
+        dpr={IS_LOW_END ? [1, 1.5] : [1, 2]}
         gl={{ antialias: false, alpha: false, powerPreference: "high-performance" }}
       >
-        <color attach="background" args={["#03020a"]} />
+        <color attach="background" args={["#000003"]} />
         <Suspense fallback={null}>
           <Scene />
           <ReadySignal setIsLoading={setIsLoading} />

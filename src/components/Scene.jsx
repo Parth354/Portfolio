@@ -1,6 +1,10 @@
-import { useRef } from "react"
+import { useEffect, useRef } from "react"
+import { useThree } from "@react-three/fiber"
 import { Stars } from "@react-three/drei"
-import { EffectComposer, Bloom, Vignette } from "@react-three/postprocessing"
+import { EffectComposer, Bloom, Vignette, ToneMapping } from "@react-three/postprocessing"
+import { ToneMappingMode } from "postprocessing"
+import * as THREE from "three"
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js"
 
 import Starship from "./Starship"
 import Asteroids from "./Asteroids"
@@ -17,6 +21,31 @@ import AnimationManager from "./AnimationManager"
 import CameraManager from "./CameraManager"
 import { q } from "../utils/device"
 
+// Procedural studio reflections generated once on the GPU (zero downloads),
+// giving metallic surfaces (starship, 3D title, satellites) crisp highlights.
+function SceneEnvironment() {
+  const { gl, scene } = useThree()
+  useEffect(() => {
+    const pmrem = new THREE.PMREMGenerator(gl)
+    const env = new RoomEnvironment()
+    const tex = pmrem.fromScene(env, 0.04).texture
+    env.dispose()
+    pmrem.dispose()
+
+    const prevEnv = scene.environment
+    const prevIntensity = scene.environmentIntensity
+    scene.environment = tex
+    scene.environmentIntensity = 0.28
+
+    return () => {
+      scene.environment = prevEnv
+      scene.environmentIntensity = prevIntensity
+      tex.dispose()
+    }
+  }, [gl, scene])
+  return null
+}
+
 export default function Scene() {
   const starshipRef = useRef()
   const heroRef = useRef()
@@ -30,13 +59,20 @@ export default function Scene() {
 
   return (
     <>
-      {/* Lighting */}
-      <ambientLight intensity={0.22} color="#9fb4ff" />
+      {/* Procedural reflections + Lighting */}
+      <SceneEnvironment />
+      <ambientLight intensity={0.07} color="#8aa4ff" />
       <directionalLight
         position={[15, 20, -20]}
-        intensity={3.0}
+        intensity={3.6}
         color="#fff1dc"
         castShadow
+      />
+      {/* Front-left rim/key light so the 3D title & ship nose read with crisp HDR depth */}
+      <directionalLight
+        position={[-10, 6, 14]}
+        intensity={1.15}
+        color="#dff2ff"
       />
 
       {/* Deep-space backdrop: nebula, distant sun, two star layers for parallax */}
@@ -71,9 +107,10 @@ export default function Scene() {
       <CameraManager />
 
       {/* Postprocessing */}
-      <EffectComposer multisampling={q(4, 0)}>
-        <Bloom intensity={0.9} mipmapBlur luminanceThreshold={0.72} luminanceSmoothing={0.2} />
-        <Vignette eskil={false} offset={0.3} darkness={0.65} />
+      <EffectComposer multisampling={q(4, 2)}>
+        <Bloom intensity={0.7} radius={0.42} mipmapBlur luminanceThreshold={0.92} luminanceSmoothing={0.12} />
+        <Vignette eskil={false} offset={0.28} darkness={0.72} />
+        <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
       </EffectComposer>
     </>
   )
